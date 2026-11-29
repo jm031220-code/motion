@@ -192,6 +192,8 @@
 
     let modelRoot = null;
     let initialFitScale = 1;
+    let mixer = null;
+    const clock = new THREE.Clock();
 
     let video = null;
     let videoTexture = null;
@@ -749,6 +751,12 @@
         orientationGroup.add(modelRoot);
 
         modelMoveGroup.add(orientationGroup);
+        if (gltf.animations && gltf.animations.length > 0) {
+          mixer = new THREE.AnimationMixer(model);
+          gltf.animations.forEach((clip) => {
+            mixer.clipAction(clip).play();
+            });
+          }
 
       },
 
@@ -814,6 +822,9 @@
 
         renderer.setAnimationLoop(() => {
           updateVideoBar();
+          if (mixer) {
+            mixer.update(clock.getDelta());
+            }
           renderer.render(scene, camera);
         });
 
