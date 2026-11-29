@@ -759,15 +759,11 @@ scene.environment = pmremGenerator.fromScene(new RoomEnvironment(renderer), 0.04
 
       targetVisible = true;
 
-      if (video && videoReady && !videoFailed) {
-
-        soundButton.style.display = "block";
-
-        updateSoundButton();
-
-        playBackgroundVideo();
-
-      }
+     if (video && !videoFailed) {
+  soundButton.style.display = "block";
+  updateSoundButton();
+  if (videoReady) playBackgroundVideo();
+}
 
       updateStatus();
 
