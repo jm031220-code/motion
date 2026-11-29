@@ -155,6 +155,7 @@
     const imageMoveGroup = new THREE.Group();
     anchor.group.add(modelMoveGroup);
     anchor.group.add(backgroundMoveGroup);
+    backgroundMoveGroup.position.set(0, 0.95, 0);
     anchor.group.add(imageMoveGroup);
 
     // 이미지의 기본(초기화) 위치: 영상 아래쪽
@@ -584,6 +585,9 @@
       video.preload = "auto";
 
       video.setAttribute("playsinline", "");
+      video.setAttribute("muted", "");
+      video.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;";
+      document.body.appendChild(video);
       video.setAttribute("webkit-playsinline", "");
 
       // 영상 메타데이터 로딩 완료
@@ -726,7 +730,7 @@
         // 밑면 기준 위치
         model.position.set(
           -center.x,
-          -box.min.y,
+          -center.y,
           -center.z
         );
 
@@ -739,7 +743,7 @@
         // 기존 방향 및 위치 유지
         const orientationGroup = new THREE.Group();
 
-        orientationGroup.rotation.x = Math.PI / 2;
+        orientationGroup.rotation.x = 0;
         orientationGroup.position.z = MODEL_HEIGHT_OFFSET;
 
         orientationGroup.add(modelRoot);
@@ -838,7 +842,7 @@
 
       // 이동한 위치 초기화 (모델/배경 모두, 모델이 없어도 배경 위치는 초기화)
       modelMoveGroup.position.set(0, 0, 0);
-      backgroundMoveGroup.position.set(0, 0, 0);
+      backgroundMoveGroup.position.set(0, 0.95, 0);
 
       // 영상 크기도 초기화
       backgroundMoveGroup.scale.set(1, 1, 1);
