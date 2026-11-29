@@ -574,133 +574,114 @@ scene.environment = pmremGenerator.fromScene(new RoomEnvironment(renderer), 0.04
     }
 
     // 영상 로딩
-    function loadBackgroundVideo() {
+   // 영상 로딩
+ function loadBackgroundVideo() {
 
-      video = document.createElement("video");
+   video = document.createElement("video");
 
-      video.src = VIDEO_FILE;
-      video.loop = true;
+   // 아이폰 사파리는 src 지정 전에 자동재생·음소거·인라인 속성을 먼저 넣어야 로딩됨
+   video.loop = true;
+   video.muted = true;
+   video.defaultMuted = true;
+   video.volume = 1;
+   video.playsInline = true;
+   video.autoplay = true;
+   video.preload = "auto";
+   video.crossOrigin = "anonymous";
 
-      // 자동 재생을 위한 초기 음소거
-      // 사용자가 소리 켜기를 누르면 해제
-      video.muted = true;
-      video.volume = 1;
+   video.setAttribute("playsinline", "");
+   video.setAttribute("webkit-playsinline", "");
+   video.setAttribute("muted", "");
+   video.setAttribute("autoplay", "");
+   video.style.cssText = "position:fixed;width:1px;height:1px;opacity:0.001;pointer-events:none;";
+   document.body.appendChild(video);
 
-      video.playsInline = true;
-      video.autoplay = false;
-      video.preload = "auto";
+   const onVideoReady = () => {
+     if (videoReady || videoFailed) return;
 
-      video.setAttribute("playsinline", "");
-      video.setAttribute("muted", "");
-      video.style.cssText = "position:fixed;width:1px;height:1px;opacity:0.001;pointer-events:none;";
-      document.body.appendChild(video);
-      video.setAttribute("webkit-playsinline", "");
+     const videoWidth = video.videoWidth;
+     const videoHeight = video.videoHeight;
+     if (!videoWidth || !videoHeight) return;
 
-      // 영상 메타데이터 로딩 완료
-      video.addEventListener("loadedmetadata", () => {
+     videoReady = true;
 
-        if (videoReady || videoFailed) return;
+     videoTexture = new THREE.VideoTexture(video);
+     videoTexture.colorSpace = THREE.SRGBColorSpace;
 
-        const videoWidth = video.videoWidth;
-        const videoHeight = video.videoHeight;
+     addBackground(videoTexture, videoWidth, videoHeight);
 
-        if (!videoWidth || !videoHeight) {
-          switchToImage();
-          return;
-        }
+     if (targetVisible) {
+       soundButton.style.display = "block";
+       updateSoundButton();
+       playBackgroundVideo();
+     }
+   };
 
-        videoReady = true;
+   video.addEventListener("loadedmetadata", onVideoReady);
+   video.addEventListener("loadeddata", onVideoReady);
+   video.addEventListener("canplay", onVideoReady);
 
-        if (videoLoadTimer) {
-          clearTimeout(videoLoadTimer);
-          videoLoadTimer = null;
-        }
+   video.addEventListener("error", () => {
+     const errCode = video.error ? video.error.code : "알 수 없음";
+     status.textContent = `영상 오류(코드 ${errCode}): 파일명·코덱 확인 필요`;
+     switchToImage();
+   });
 
-        // 영상 텍스처 생성
-        videoTexture = new THREE.VideoTexture(video);
+   video.src = VIDEO_FILE;
+   video.load();
+   video.play().catch(() => {});
 
-        videoTexture.colorSpace = THREE.SRGBColorSpace;
+ }
 
-        // 이미지와 달리 영상은 videoWidth / videoHeight 사용
-        addBackground(
-          videoTexture,
-          video.videoWidth,
-          video.videoHeight
-        );
+ // 영상과 이미지를 동시에 표시
+ loadBackgroundVideo();
+ loadBackgroundImage();
 
-        if (targetVisible) {
+ // 소리 켜기 / 끄기 및 수동 로딩 시작
+ function updateSoundButton() {
 
-          soundButton.style.display = "block";
-          updateSoundButton();
+   if (!videoReady) {
+     soundButton.textContent = "영상 불러오기 · 재생";
+     return;
+   }
 
-          playBackgroundVideo();
+   soundButton.textContent = soundEnabled
+     ? "소리 끄기"
+     : "소리 켜기";
 
-        }
+ }
 
-      });
+ soundButton.addEventListener("click", async () => {
 
-      // 영상 로딩 실패
-      video.addEventListener("error", () => {
+   if (!video || videoFailed) return;
 
-        switchToImage();
+   if (!videoReady) {
+     video.muted = true;
+     video.load();
+     try {
+       await video.play();
+     } catch (error) {
+       console.log("수동 로딩 오류:", error);
+     }
+     return;
+   }
 
-      });
+   soundEnabled = !soundEnabled;
+   video.muted = !soundEnabled;
+   updateSoundButton();
 
-      // 영상 로딩이 너무 오래 걸리면 이미지 사용
-      videoLoadTimer = setTimeout(() => {
+   if (targetVisible) {
+     try {
+       await video.play();
+     } catch (error) {
+       console.log("영상 재생 오류:", error);
+       if (error.name !== "NotAllowedError") {
+         switchToImage();
+       }
+     }
+   }
 
-        if (!videoReady && !videoFailed) {
-          switchToImage();
-        }
-
-      }, 15000);
-
-      video.load();
-
-    }
-
-    // 영상과 이미지를 동시에 표시
-    loadBackgroundVideo();
-    loadBackgroundImage();
-
-    // 소리 켜기 / 끄기
-    function updateSoundButton() {
-
-      soundButton.textContent = soundEnabled
-        ? "소리 끄기"
-        : "소리 켜기";
-
-    }
-
-    soundButton.addEventListener("click", async () => {
-
-      if (!video || !videoReady || videoFailed) return;
-
-      soundEnabled = !soundEnabled;
-
-      video.muted = !soundEnabled;
-
-      updateSoundButton();
-
-      if (targetVisible) {
-
-        try {
-
-          await video.play();
-
-        } catch (error) {
-
-          console.log("영상 재생 오류:", error);
-
-          if (error.name !== "NotAllowedError") {
-            switchToImage();
-          }
-
-        }
-
-      }
-
-    });
+ });
 
 
     // GLB 3D 모델 로딩
