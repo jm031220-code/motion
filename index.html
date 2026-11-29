@@ -130,6 +130,7 @@
     import * as THREE from "three";
     import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
     import { MindARThree } from "mindar-image-three";
+    import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
     const status = document.getElementById("status");
     const startButton = document.getElementById("startButton");
@@ -145,6 +146,9 @@
     });
 
     const { renderer, scene, camera } = mindarThree;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+const pmremGenerator = new THREE.PMREMGenerator(renderer);
+scene.environment = pmremGenerator.fromScene(new RoomEnvironment(renderer), 0.04).texture;
     const anchor = mindarThree.addAnchor(0);
 
     // 위치 이동용 그룹(대상별로 분리)
@@ -163,7 +167,7 @@
 
     // 조명
     scene.add(
-      new THREE.HemisphereLight(0xffffff, 0x444444, 1.5)
+      new THREE.HemisphereLight(0xffffff, 0xffffff, 1.5)
     ); 
     // 환경라이트, 수치가 밝기
     const directionalLight = new THREE.DirectionalLight(
