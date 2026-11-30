@@ -539,4 +539,50 @@
 
         locar.on("gpsupdate", (ev) => {
           const c = ev.position.coords;
-          user = { lat: c.
+          user = { lat: c.latitude, lng: c.longitude, acc: c.accuracy };
+          refresh();
+        });
+
+        locar.on("gpserror", (e) => {
+          status.textContent = "위치 오류: " + (e.message || e.code);
+        });
+
+        await locar.startGps();
+
+        // 필터 전 GPS 오차 (LocAR 는 기준을 통과한 값만 알려주므로 따로 받음)
+        navigator.geolocation.watchPosition(
+          (pos) => { rawAccuracy = pos.coords.accuracy; renderStatus(); },
+          () => {},
+          { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }
+        );
+
+        started = true;
+        starting = false;
+
+        renderStatus();
+
+      } catch (error) {
+
+        console.error("AR 시작 오류:", error);
+
+        starting = false;
+
+        status.textContent = (error && (error.message || error.code)) || "카메라를 시작할 수 없습니다";
+        startButton.style.display = "block";
+
+      }
+
+    }
+
+    startAR();
+
+    // 실패했을 때 다시 시작
+    startButton.addEventListener("click", () => location.reload());
+
+
+    // 초기화
+    document.getElementById("reset").addEventListener("click", () => location.reload());
+
+  </script>
+</body>
+</html>
