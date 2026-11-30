@@ -128,16 +128,16 @@
     // 설정 제일중요!!!!!!!
     const cfg = {
       modelFile: "./modelingar.glb",  // 모델 변경시 여기!
-      imageFile: "./background.jpg", // 이미지 변경시 여기!
-      videoFile: "./chiikawa.mp4", // 영상 변경시 여기!!!
+      imageFile: "",                  // 배경 이미지 안 쓰면 빈 값 (쓸 경우 "./background.jpg")
+      videoFile: "./chiikawa.mp4",    // 영상 변경시 여기!!!
 
-      modelSize: 1.3,       // 모델의 가장 긴 변을 이 길이(m)로 자동 맞춤 (마커 버전과 같은 방식)
-      eyeHeight: 1.4,       // 폰을 든 높이(m) 사람의 시선값!!! 
-      lift: 0.8,            // 바닥에서 오브젝트를 띄우는 높이(m). 0 이면 바닥에 닿는다!!! 피하자!!! 파묻힐 수 있음!
+      modelSize: 1.3,       // 모델의 가장 긴 변을 이 길이(m)로 자동 맞춤
+      eyeHeight: 1.4,       // 폰을 든 높이(m) 사람의 시선값
+      lift: 0.8,            // 바닥에서 오브젝트를 띄우는 높이(m)
 
       panelWidth: 3.0,      // 이미지/영상 가로 길이(m)
-      panelGap: 0.15,       // 영상과 이미지 사이 간격(m)
-      panelOffset: 0,     // 오브젝트와 같이 있을 때, 이미지와 영상이 우측으로 표출되는 거리(m)
+      panelGap: 0.15,       // 캐릭터와 영상 사이 간격(m)
+      panelOffset: 0,       // 0이면 캐릭터 바로 위 가운데 정렬
 
       loadRadius: 30,       // 이 거리(m) 안이면 glb/이미지 불러오기
       unloadRadius: 50,     // 이 거리(m) 밖이면 제거 (깜빡임 방지 여유)
@@ -268,7 +268,7 @@
       videoState.video = video;
 
       video.addEventListener("loadedmetadata", () => {
-        if (videoState.video !== video) return;           
+        if (videoState.video !== video) return;
         if (!video.videoWidth || !video.videoHeight) {
           entry.fail.video = true;
           clearVideo();
@@ -337,7 +337,7 @@
     }
 
 
-   function layoutPanels(e) {
+    function layoutPanels(e) {
       const base = e.o.lift;
       const x = cfg.panelOffset;
 
@@ -353,12 +353,12 @@
     }
 
     function addEntry(o) {
-      const root = new THREE.Group();      
-      const content = new THREE.Group();   
+      const root = new THREE.Group();
+      const content = new THREE.Group();
       content.position.y = -cfg.eyeHeight;
       root.add(content);
 
-      const panels = new THREE.Group();   
+      const panels = new THREE.Group();
       content.add(panels);
 
       const entry = {
@@ -366,11 +366,10 @@
         imagePlane: null, imgH: 0,
         videoPlane: null, videoH: 0,
         modelH: 0,
-        hasModel: false,                   
+        hasModel: false,
         disposed: false,
         fail: { model: false, image: false, video: false }
       };
-
 
       locar.add(root, o.lng, o.lat, 0);
       active.set(o.id, entry);
@@ -413,28 +412,28 @@
 
       // 이미지 패널
       if (cfg.imageFile) {
-      textureLoader.load(
-        cfg.imageFile,
-        (texture) => {
-          if (entry.disposed) { texture.dispose(); return; }
+        textureLoader.load(
+          cfg.imageFile,
+          (texture) => {
+            if (entry.disposed) { texture.dispose(); return; }
 
-          texture.colorSpace = THREE.SRGBColorSpace;
-          const w = cfg.panelWidth;
-          const h = w * texture.image.height / texture.image.width;
+            texture.colorSpace = THREE.SRGBColorSpace;
+            const w = cfg.panelWidth;
+            const h = w * texture.image.height / texture.image.width;
 
-          const plane = new THREE.Mesh(
-            new THREE.PlaneGeometry(w, h),
-            new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide })
-          );
+            const plane = new THREE.Mesh(
+              new THREE.PlaneGeometry(w, h),
+              new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide })
+            );
 
-          entry.imagePlane = plane;
-          entry.imgH = h;
-          panels.add(plane);
-          layoutPanels(entry);
-        },
-        undefined,
-        () => { entry.fail.image = true; }
-      );
+            entry.imagePlane = plane;
+            entry.imgH = h;
+            panels.add(plane);
+            layoutPanels(entry);
+          },
+          undefined,
+          () => { entry.fail.image = true; }
+        );
       }
     }
 
@@ -540,50 +539,4 @@
 
         locar.on("gpsupdate", (ev) => {
           const c = ev.position.coords;
-          user = { lat: c.latitude, lng: c.longitude, acc: c.accuracy };
-          refresh();
-        });
-
-        locar.on("gpserror", (e) => {
-          status.textContent = "위치 오류: " + (e.message || e.code);
-        });
-
-        await locar.startGps();
-
-        // 필터 전 GPS 오차 (LocAR 는 기준을 통과한 값만 알려주므로 따로 받음)
-        navigator.geolocation.watchPosition(
-          (pos) => { rawAccuracy = pos.coords.accuracy; renderStatus(); },
-          () => {},
-          { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }
-        );
-
-        started = true;
-        starting = false;
-
-        renderStatus();
-
-      } catch (error) {
-
-        console.error("AR 시작 오류:", error);
-
-        starting = false;
-
-        status.textContent = (error && (error.message || error.code)) || "카메라를 시작할 수 없습니다";
-        startButton.style.display = "block";
-
-      }
-
-    }
-
-    startAR();
-
-    // 실패했을 때 다시 시작
-    startButton.addEventListener("click", () => location.reload());
-
-
-    // 초기화
-    document.getElementById("reset").addEventListener("click", () => location.reload());
-
-  </script>
-</body>
-</html>
+          user = { lat: c.
